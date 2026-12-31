@@ -10,202 +10,82 @@ class $modify(MyProfilePage, ProfilePage) {
         bool hasLoaded = false;
     };
 
-    void toggleShip(CCObject* sender) {
-        ProfilePage::toggleShip(sender);
-
-        auto ship = static_cast<SimplePlayer*>(static_cast<CCMenuItemSprite*>(sender)->getNormalImage());
-        auto GM = GameManager::get();
-
-        if (SDI_GET_VALUE(bool, "2pselected", false)) {
-            switch (sender->getTag()) {
-                case 1:
-                    ship->updatePlayerFrame(SDI_GET_VALUE(int64_t, "ship", 1), IconType::Ship);
-                    break;
-                case 8:
-                    ship->updatePlayerFrame(SDI_GET_VALUE(int64_t, "jetpack", 1), IconType::Jetpack);
-                    break;
-            }
-        } else {
-            switch (sender->getTag()) {
-                case 1:
-                    ship->updatePlayerFrame(GM->getPlayerShip(), IconType::Ship);
-                    break;
-                case 8:
-                    ship->updatePlayerFrame(GM->getPlayerJetpack(), IconType::Jetpack);
-                    break;
-            }
-        }
-    }
+    // NOTE: ProfilePage::toggleShip was removed in GD 2.2091, so the ship/jetpack
+    // toggle hook is gone. The ship/jetpack icon shown while toggling on a profile
+    // is now whatever GD itself sets.
 
     SimplePlayer* getPlayer(CCNode* node) {
+        if (!node) return nullptr;
         return findFirstChildRecursive<SimplePlayer>(node, [](auto) { return true; });
+    }
+
+    // null-safe: an icon that is missing in the profile menu is simply skipped
+    void applyIcon(CCNode* menu, char const* id, int frame, IconType type, ccColor3B c1, ccColor3B c2, ccColor3B glowColor, bool glow) {
+        if (!menu) return;
+        auto player = this->getPlayer(menu->getChildByID(id));
+        if (!player) return;
+        player->updatePlayerFrame(frame, type);
+        player->setColor(c1);
+        player->setSecondColor(c2);
+        player->enableCustomGlowColor(glowColor);
+        player->m_hasGlowOutline = glow;
+        player->updateColors();
     }
 
     void on2PToggle(CCObject* sender) {
         auto GM = GameManager::get();
-
+        auto toggler = typeinfo_cast<CCMenuItemToggler*>(sender);
+        if (!toggler || !m_mainLayer) return;
         auto menu = m_mainLayer->getChildByID("player-menu");
+        if (!menu) return;
 
-        auto shipType = (IconType)menu->getChildByID("player-ship")->getTag();
-        auto cube = getPlayer(menu->getChildByID("player-icon"));
-        auto ship = getPlayer(menu->getChildByID("player-ship"));
-        auto ball = getPlayer(menu->getChildByID("player-ball"));
-        auto ufo = getPlayer(menu->getChildByID("player-ufo"));
-        auto wave = getPlayer(menu->getChildByID("player-wave"));
-        auto robot = getPlayer(menu->getChildByID("player-robot"));
-        auto spider = getPlayer(menu->getChildByID("player-spider"));
-        auto swing = getPlayer(menu->getChildByID("player-swing"));
-        auto jetpack = menu->getChildByID("player-jetpack") ? getPlayer(menu->getChildByID("player-jetpack")) : nullptr;
+        bool normal = toggler->isOn();
+        SDI_SET_VALUE(bool, "2pselected", !normal);
 
-        if (static_cast<CCMenuItemToggler*>(sender)->isOn()) {
-            SDI_SET_VALUE(bool, "2pselected", false);
-            int glowidx = GM->getPlayerGlowColor();
-            if (glowidx == -1) glowidx = 0;
-
-            cube->updatePlayerFrame(GM->getPlayerFrame(), IconType::Cube);
-            cube->setColor(GM->colorForIdx(GM->getPlayerColor()));
-            cube->setSecondColor(GM->colorForIdx(GM->getPlayerColor2()));
-            cube->enableCustomGlowColor(GM->colorForIdx(glowidx));
-            cube->m_hasGlowOutline = GM->getPlayerGlow();
-            cube->updateColors();
-
-            //BUI added
-            if (jetpack) {
-                ship->updatePlayerFrame(GM->getPlayerShip(), IconType::Ship);
-                jetpack->updatePlayerFrame(GM->getPlayerJetpack(), IconType::Jetpack);
-
-                jetpack->setColor(GM->colorForIdx(GM->getPlayerColor()));
-                jetpack->setSecondColor(GM->colorForIdx(GM->getPlayerColor2()));
-                jetpack->enableCustomGlowColor(GM->colorForIdx(glowidx));
-                jetpack->m_hasGlowOutline = GM->getPlayerGlow();
-                jetpack->updateColors();
-            } else {
-                if (shipType == IconType::Ship) ship->updatePlayerFrame(GM->getPlayerShip(), IconType::Ship);
-                else ship->updatePlayerFrame(GM->getPlayerJetpack(), IconType::Jetpack);
-            }
-            ship->setColor(GM->colorForIdx(GM->getPlayerColor()));
-            ship->setSecondColor(GM->colorForIdx(GM->getPlayerColor2()));
-            ship->enableCustomGlowColor(GM->colorForIdx(glowidx));
-            ship->m_hasGlowOutline = GM->getPlayerGlow();
-            ship->updateColors();
-
-            ball->updatePlayerFrame(GM->getPlayerBall(), IconType::Ball);
-            ball->setColor(GM->colorForIdx(GM->getPlayerColor()));
-            ball->setSecondColor(GM->colorForIdx(GM->getPlayerColor2()));
-            ball->enableCustomGlowColor(GM->colorForIdx(glowidx));
-            ball->m_hasGlowOutline = GM->getPlayerGlow();
-            ball->updateColors();
-
-            ufo->updatePlayerFrame(GM->getPlayerBird(), IconType::Ufo);
-            ufo->setColor(GM->colorForIdx(GM->getPlayerColor()));
-            ufo->setSecondColor(GM->colorForIdx(GM->getPlayerColor2()));
-            ufo->enableCustomGlowColor(GM->colorForIdx(glowidx));
-            ufo->m_hasGlowOutline = GM->getPlayerGlow();
-            ufo->updateColors();
-
-            wave->updatePlayerFrame(GM->getPlayerDart(), IconType::Wave);
-            wave->setColor(GM->colorForIdx(GM->getPlayerColor()));
-            wave->setSecondColor(GM->colorForIdx(GM->getPlayerColor2()));
-            wave->enableCustomGlowColor(GM->colorForIdx(glowidx));
-            wave->m_hasGlowOutline = GM->getPlayerGlow();
-            wave->updateColors();
-
-            robot->updatePlayerFrame(GM->getPlayerRobot(), IconType::Robot);
-            robot->setColor(GM->colorForIdx(GM->getPlayerColor()));
-            robot->setSecondColor(GM->colorForIdx(GM->getPlayerColor2()));
-            robot->enableCustomGlowColor(GM->colorForIdx(glowidx));
-            robot->m_hasGlowOutline = GM->getPlayerGlow();
-            robot->updateColors();
-
-            spider->updatePlayerFrame(GM->getPlayerSpider(), IconType::Spider);
-            spider->setColor(GM->colorForIdx(GM->getPlayerColor()));
-            spider->setSecondColor(GM->colorForIdx(GM->getPlayerColor2()));
-            spider->enableCustomGlowColor(GM->colorForIdx(glowidx));
-            spider->m_hasGlowOutline = GM->getPlayerGlow();
-            spider->updateColors();
-
-            swing->updatePlayerFrame(GM->getPlayerSwing(), IconType::Swing);
-            swing->setColor(GM->colorForIdx(GM->getPlayerColor()));
-            swing->setSecondColor(GM->colorForIdx(GM->getPlayerColor2()));
-            swing->enableCustomGlowColor(GM->colorForIdx(glowidx));
-            swing->m_hasGlowOutline = GM->getPlayerGlow();
-            swing->updateColors();
+        int glowidx;
+        int color1, color2;
+        bool glow;
+        if (normal) {
+            glowidx = GM->getPlayerGlowColor();
+            color1 = GM->getPlayerColor();
+            color2 = GM->getPlayerColor2();
+            glow = GM->getPlayerGlow();
         } else {
-            SDI_SET_VALUE(bool, "2pselected", true);
-            int glowidx = SDI_GET_VALUE(int64_t, "colorglow", 0);
-            if (glowidx == -1) glowidx = 0;
-
-            cube->updatePlayerFrame(SDI_GET_VALUE(int64_t, "cube", 1), IconType::Cube);
-            cube->setColor(GM->colorForIdx(SDI_GET_VALUE(int64_t, "color1", 0)));
-            cube->setSecondColor(GM->colorForIdx(SDI_GET_VALUE(int64_t, "color2", 0)));
-            cube->enableCustomGlowColor(GM->colorForIdx(glowidx));
-            cube->m_hasGlowOutline = SDI_GET_VALUE(bool, "glow", false);
-            cube->updateColors();
-
-            //BUI added
-            if (jetpack) {
-                ship->updatePlayerFrame(SDI_GET_VALUE(int64_t, "ship", 1), IconType::Ship);
-                jetpack->updatePlayerFrame(SDI_GET_VALUE(int64_t, "jetpack", 1), IconType::Jetpack);
-
-                jetpack->setColor(GM->colorForIdx(SDI_GET_VALUE(int64_t, "color1", 0)));
-                jetpack->setSecondColor(GM->colorForIdx(SDI_GET_VALUE(int64_t, "color2", 0)));
-                jetpack->enableCustomGlowColor(GM->colorForIdx(glowidx));
-                jetpack->m_hasGlowOutline = SDI_GET_VALUE(bool, "glow", false);
-                jetpack->updateColors();
-            } else {
-                if (shipType == IconType::Ship) ship->updatePlayerFrame(SDI_GET_VALUE(int64_t, "ship", 1), IconType::Ship);
-                else ship->updatePlayerFrame(SDI_GET_VALUE(int64_t, "jetpack", 1), IconType::Jetpack);
-            }
-            ship->setColor(GM->colorForIdx(SDI_GET_VALUE(int64_t, "color1", 0)));
-            ship->setSecondColor(GM->colorForIdx(SDI_GET_VALUE(int64_t, "color2", 0)));
-            ship->enableCustomGlowColor(GM->colorForIdx(glowidx));
-            ship->m_hasGlowOutline = SDI_GET_VALUE(bool, "glow", false);
-            ship->updateColors();
-            //
-
-            ball->updatePlayerFrame(SDI_GET_VALUE(int64_t, "roll", 1), IconType::Ball);
-            ball->setColor(GM->colorForIdx(SDI_GET_VALUE(int64_t, "color1", 0)));
-            ball->setSecondColor(GM->colorForIdx(SDI_GET_VALUE(int64_t, "color2", 0)));
-            ball->enableCustomGlowColor(GM->colorForIdx(glowidx));
-            ball->m_hasGlowOutline = SDI_GET_VALUE(bool, "glow", false);
-            ball->updateColors();
-
-            ufo->updatePlayerFrame(SDI_GET_VALUE(int64_t, "bird", 1), IconType::Ufo);
-            ufo->setColor(GM->colorForIdx(SDI_GET_VALUE(int64_t, "color1", 0)));
-            ufo->setSecondColor(GM->colorForIdx(SDI_GET_VALUE(int64_t, "color2", 0)));
-            ufo->enableCustomGlowColor(GM->colorForIdx(glowidx));
-            ufo->m_hasGlowOutline = SDI_GET_VALUE(bool, "glow", false);
-            ufo->updateColors();
-
-            wave->updatePlayerFrame(SDI_GET_VALUE(int64_t, "dart", 1), IconType::Wave);
-            wave->setColor(GM->colorForIdx(SDI_GET_VALUE(int64_t, "color1", 0)));
-            wave->setSecondColor(GM->colorForIdx(SDI_GET_VALUE(int64_t, "color2", 0)));
-            wave->enableCustomGlowColor(GM->colorForIdx(glowidx));
-            wave->m_hasGlowOutline = SDI_GET_VALUE(bool, "glow", false);
-            wave->updateColors();
-
-            robot->updatePlayerFrame(SDI_GET_VALUE(int64_t, "robot", 1), IconType::Robot);
-            robot->setColor(GM->colorForIdx(SDI_GET_VALUE(int64_t, "color1", 0)));
-            robot->setSecondColor(GM->colorForIdx(SDI_GET_VALUE(int64_t, "color2", 0)));
-            robot->enableCustomGlowColor(GM->colorForIdx(glowidx));
-            robot->m_hasGlowOutline = SDI_GET_VALUE(bool, "glow", false);
-            robot->updateColors();
-
-            spider->updatePlayerFrame(SDI_GET_VALUE(int64_t, "spider", 1), IconType::Spider);
-            spider->setColor(GM->colorForIdx(SDI_GET_VALUE(int64_t, "color1", 0)));
-            spider->setSecondColor(GM->colorForIdx(SDI_GET_VALUE(int64_t, "color2", 0)));
-            spider->enableCustomGlowColor(GM->colorForIdx(glowidx));
-            spider->m_hasGlowOutline = SDI_GET_VALUE(bool, "glow", false);
-            spider->updateColors();
-
-            swing->updatePlayerFrame(SDI_GET_VALUE(int64_t, "swing", 1), IconType::Swing);
-            swing->setColor(GM->colorForIdx(SDI_GET_VALUE(int64_t, "color1", 0)));
-            swing->setSecondColor(GM->colorForIdx(SDI_GET_VALUE(int64_t, "color2", 0)));
-            swing->enableCustomGlowColor(GM->colorForIdx(glowidx));
-            swing->m_hasGlowOutline = SDI_GET_VALUE(bool, "glow", false);
-            swing->updateColors();
+            glowidx = SDI_GET_VALUE(int64_t, "colorglow", 0);
+            color1 = SDI_GET_VALUE(int64_t, "color1", 0);
+            color2 = SDI_GET_VALUE(int64_t, "color2", 0);
+            glow = SDI_GET_VALUE(bool, "glow", false);
         }
-    };
+        if (glowidx == -1) glowidx = 0;
+        auto c1 = GM->colorForIdx(color1);
+        auto c2 = GM->colorForIdx(color2);
+        auto cg = GM->colorForIdx(glowidx);
+
+        auto pick = [&](char const* key, int normalFrame) -> int {
+            return normal ? normalFrame : (int)SDI_GET_VALUE(int64_t, key, 1);
+        };
+
+        this->applyIcon(menu, "player-icon", pick("cube", GM->getPlayerFrame()), IconType::Cube, c1, c2, cg, glow);
+
+        // ship slot: either ship or jetpack depending on the button's tag
+        if (auto shipNode = menu->getChildByID("player-ship")) {
+            auto shipType = (IconType)shipNode->getTag();
+            if (shipType == IconType::Jetpack) {
+                this->applyIcon(menu, "player-ship", pick("jetpack", GM->getPlayerJetpack()), IconType::Jetpack, c1, c2, cg, glow);
+            } else {
+                this->applyIcon(menu, "player-ship", pick("ship", GM->getPlayerShip()), IconType::Ship, c1, c2, cg, glow);
+            }
+        }
+        // separate jetpack button (if the profile has one)
+        this->applyIcon(menu, "player-jetpack", pick("jetpack", GM->getPlayerJetpack()), IconType::Jetpack, c1, c2, cg, glow);
+
+        this->applyIcon(menu, "player-ball", pick("roll", GM->getPlayerBall()), IconType::Ball, c1, c2, cg, glow);
+        this->applyIcon(menu, "player-ufo", pick("bird", GM->getPlayerBird()), IconType::Ufo, c1, c2, cg, glow);
+        this->applyIcon(menu, "player-wave", pick("dart", GM->getPlayerDart()), IconType::Wave, c1, c2, cg, glow);
+        this->applyIcon(menu, "player-robot", pick("robot", GM->getPlayerRobot()), IconType::Robot, c1, c2, cg, glow);
+        this->applyIcon(menu, "player-spider", pick("spider", GM->getPlayerSpider()), IconType::Spider, c1, c2, cg, glow);
+        this->applyIcon(menu, "player-swing", pick("swing", GM->getPlayerSwing()), IconType::Swing, c1, c2, cg, glow);
+    }
 
     // static ProfilePage* create(int p0, bool p1) {
     //     auto res = ProfilePage::create(p0, p1);

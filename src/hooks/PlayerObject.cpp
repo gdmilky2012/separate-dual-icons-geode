@@ -168,6 +168,15 @@ class $modify(MyPlayerObject, PlayerObject) {
         PlayerObject::updatePlayerJetpackFrame(RESOLVE_VALUE(frame, SDIHelper::get()->getJetpack(false), SDIHelper::get()->getJetpack(true)));
     }
 
+    // GD 2.2091 can re-enable the glow of P2 on its own (e.g. when the game mode changes),
+    // so the glow flag is forced to the configured value of the right player every time.
+    void updatePlayerGlow() {
+        if (PlayerObject::isVanillaPlayer() && this->m_gameLayer) {
+            this->m_hasGlow = SDIHelper::get()->getGlow(this->isPlayer2SDI());
+        }
+        PlayerObject::updatePlayerGlow();
+    }
+
     void updateGlowColor() {
         if (!PlayerObject::isVanillaPlayer()) return PlayerObject::updateGlowColor();
         if (this->isPlayer2SDI()) {
