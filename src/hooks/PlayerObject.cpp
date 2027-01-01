@@ -5,6 +5,31 @@
 
 using namespace geode::prelude;
 
+// While the original PlayerObject code runs, GameManager's glow settings are temporarily
+// swapped to the ones of the right player, so any glow the game decides to apply by itself
+// (GD 2.2091 reads GameManager directly) uses P1's or P2's own setting.
+struct SDIGlowGuard {
+    bool oldGlow = false;
+    int oldColor = 0;
+    bool active = false;
+    SDIGlowGuard(bool isP2) {
+        auto GM = GameManager::get();
+        auto SDI = SDIHelper::get();
+        oldGlow = GM->getPlayerGlow();
+        oldColor = GM->getPlayerGlowColor();
+        GM->setPlayerGlow(SDI->getGlow(isP2));
+        GM->setPlayerColor3(SDI->getGlowColor(isP2));
+        active = true;
+    }
+    ~SDIGlowGuard() {
+        if (!active) return;
+        auto GM = GameManager::get();
+        GM->setPlayerGlow(oldGlow);
+        GM->setPlayerColor3(oldColor);
+    }
+};
+
+
 class $modify(MyPlayerObject, PlayerObject) {
     bool isPlayer2SDI() {
         return isPlayer2SDI(m_gameLayer);
@@ -54,6 +79,7 @@ class $modify(MyPlayerObject, PlayerObject) {
 
     void update(float delta) {
         if (!PlayerObject::isVanillaPlayer()) return PlayerObject::update(delta);
+        SDIGlowGuard sdiGlowGuard(this->isPlayer2SDI());
         ShipStreak orgShipStreak = this->m_shipStreakType;
         this->m_shipStreakType = static_cast<ShipStreak>(SDIHelper::get()->getShipTrail(this->isPlayer2SDI()));
 
@@ -76,46 +102,55 @@ class $modify(MyPlayerObject, PlayerObject) {
 
     void setColor(ccColor3B const &color) {
         if (!PlayerObject::isVanillaPlayer()) return PlayerObject::setColor(color);
+        SDIGlowGuard sdiGlowGuard(this->isPlayer2SDI());
         PlayerObject::setColor(RESOLVE_VALUE(color, GameManager::get()->colorForIdx(SDIHelper::get()->getColor1(false)), GameManager::get()->colorForIdx(SDIHelper::get()->getColor1(true))));
     }
 
     void setSecondColor(ccColor3B const &color) {
         if (!PlayerObject::isVanillaPlayer()) return PlayerObject::setSecondColor(color);
+        SDIGlowGuard sdiGlowGuard(this->isPlayer2SDI());
         PlayerObject::setSecondColor(RESOLVE_VALUE(color, GameManager::get()->colorForIdx(SDIHelper::get()->getColor2(false)), GameManager::get()->colorForIdx(SDIHelper::get()->getColor2(true))));
     }
 
     void updatePlayerFrame(int frame) {
         if (!PlayerObject::isVanillaPlayer()) return PlayerObject::updatePlayerFrame(frame);
+        SDIGlowGuard sdiGlowGuard(this->isPlayer2SDI());
         PlayerObject::updatePlayerFrame(RESOLVE_VALUE(frame, SDIHelper::get()->getCube(false), SDIHelper::get()->getCube(true)));
     }
 
     void updatePlayerShipFrame(int frame) {
         if (!PlayerObject::isVanillaPlayer()) return PlayerObject::updatePlayerShipFrame(frame);
+        SDIGlowGuard sdiGlowGuard(this->isPlayer2SDI());
         PlayerObject::updatePlayerShipFrame(RESOLVE_VALUE(frame, SDIHelper::get()->getShip(false), SDIHelper::get()->getShip(true)));
     }
 
     void updatePlayerRollFrame(int frame) {
         if (!PlayerObject::isVanillaPlayer()) return PlayerObject::updatePlayerRollFrame(frame);
+        SDIGlowGuard sdiGlowGuard(this->isPlayer2SDI());
         PlayerObject::updatePlayerRollFrame(RESOLVE_VALUE(frame, SDIHelper::get()->getBall(false), SDIHelper::get()->getBall(true)));
     }
 
     void updatePlayerBirdFrame(int frame) {
         if (!PlayerObject::isVanillaPlayer()) return PlayerObject::updatePlayerBirdFrame(frame);
+        SDIGlowGuard sdiGlowGuard(this->isPlayer2SDI());
         PlayerObject::updatePlayerBirdFrame(RESOLVE_VALUE(frame, SDIHelper::get()->getUFO(false), SDIHelper::get()->getUFO(true)));
     }
 
     void updatePlayerDartFrame(int frame) {
         if (!PlayerObject::isVanillaPlayer()) return PlayerObject::updatePlayerDartFrame(frame);
+        SDIGlowGuard sdiGlowGuard(this->isPlayer2SDI());
         PlayerObject::updatePlayerDartFrame(RESOLVE_VALUE(frame, SDIHelper::get()->getWave(false), SDIHelper::get()->getWave(true)));
     }
 
     void createRobot(int frame) {
         if (!PlayerObject::isVanillaPlayer()) return PlayerObject::createRobot(frame);
+        SDIGlowGuard sdiGlowGuard(this->isPlayer2SDI());
         PlayerObject::createRobot(RESOLVE_VALUE(frame, SDIHelper::get()->getRobot(false), SDIHelper::get()->getRobot(true)));
     }
 
     void toggleRobotMode(bool enable, bool noEffects) {
         if (!PlayerObject::isVanillaPlayer()) return PlayerObject::toggleRobotMode(enable, noEffects);
+        SDIGlowGuard sdiGlowGuard(this->isPlayer2SDI());
         int target = RESOLVE_VALUE(this->m_robotSprite->m_iconRequestID, SDIHelper::get()->getRobot(false), SDIHelper::get()->getRobot(true));
         if (this->m_robotSprite->m_iconRequestID != target) {
             this->createRobot(target);
@@ -136,11 +171,13 @@ class $modify(MyPlayerObject, PlayerObject) {
 
     void createSpider(int frame) {
         if (!PlayerObject::isVanillaPlayer()) return PlayerObject::createSpider(frame);
+        SDIGlowGuard sdiGlowGuard(this->isPlayer2SDI());
         PlayerObject::createSpider(RESOLVE_VALUE(frame, SDIHelper::get()->getSpider(false), SDIHelper::get()->getSpider(true)));
     }
 
     void toggleSpiderMode(bool enable, bool noEffects) {
         if (!PlayerObject::isVanillaPlayer()) return PlayerObject::toggleSpiderMode(enable, noEffects);
+        SDIGlowGuard sdiGlowGuard(this->isPlayer2SDI());
         int target = RESOLVE_VALUE(this->m_spiderSprite->m_iconRequestID, SDIHelper::get()->getSpider(false), SDIHelper::get()->getSpider(true));
         if (this->m_spiderSprite->m_iconRequestID != target) {
             this->createSpider(target);
@@ -160,11 +197,13 @@ class $modify(MyPlayerObject, PlayerObject) {
 
     void updatePlayerSwingFrame(int frame) {
         if (!PlayerObject::isVanillaPlayer()) return PlayerObject::updatePlayerSwingFrame(frame);
+        SDIGlowGuard sdiGlowGuard(this->isPlayer2SDI());
         PlayerObject::updatePlayerSwingFrame(RESOLVE_VALUE(frame, SDIHelper::get()->getSwing(false), SDIHelper::get()->getSwing(true)));
     }
 
     void updatePlayerJetpackFrame(int frame) {
         if (!PlayerObject::isVanillaPlayer()) return PlayerObject::updatePlayerJetpackFrame(frame);
+        SDIGlowGuard sdiGlowGuard(this->isPlayer2SDI());
         PlayerObject::updatePlayerJetpackFrame(RESOLVE_VALUE(frame, SDIHelper::get()->getJetpack(false), SDIHelper::get()->getJetpack(true)));
     }
 
@@ -173,12 +212,16 @@ class $modify(MyPlayerObject, PlayerObject) {
     void updatePlayerGlow() {
         if (PlayerObject::isVanillaPlayer() && this->m_gameLayer) {
             this->m_hasGlow = SDIHelper::get()->getGlow(this->isPlayer2SDI());
+            SDIGlowGuard sdiGlowGuard(this->isPlayer2SDI());
+            PlayerObject::updatePlayerGlow();
+            return;
         }
         PlayerObject::updatePlayerGlow();
     }
 
     void updateGlowColor() {
         if (!PlayerObject::isVanillaPlayer()) return PlayerObject::updateGlowColor();
+        SDIGlowGuard sdiGlowGuard(this->isPlayer2SDI());
         if (this->isPlayer2SDI()) {
             enableCustomGlowColor(GameManager::get()->colorForIdx(SDIHelper::get()->getGlowColor(true)));
         }
