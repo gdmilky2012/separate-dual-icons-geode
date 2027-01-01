@@ -63,6 +63,7 @@ class $modify(MyPlayerObject, PlayerObject) {
 
     void playDeathEffect() {
         if (!PlayerObject::isVanillaPlayer()) return PlayerObject::playDeathEffect();
+        SDIGlowGuard sdiGlowGuard(this->isPlayer2SDI());
         auto GM = GameManager::get();
         auto SDI = SDIHelper::get();
         
@@ -89,19 +90,7 @@ class $modify(MyPlayerObject, PlayerObject) {
 
         // Safety net: whatever the game did this frame (dual portals, mode changes...),
         // the glow must match this player's own setting.
-        if (this->m_gameLayer) {
-            bool want = SDIHelper::get()->getGlow(this->isPlayer2SDI());
-            if (this->m_hasGlow != want) {
-                this->m_hasGlow = want;
-                this->enableCustomGlowColor(GameManager::get()->colorForIdx(SDIHelper::get()->getGlowColor(this->isPlayer2SDI())));
-                this->updatePlayerGlow();
-                this->updateGlowColor();
-            }
-            if (!want) {
-                if (this->m_iconGlow) this->m_iconGlow->setVisible(false);
-                if (this->m_vehicleGlow) this->m_vehicleGlow->setVisible(false);
-            }
-        }
+        this->sdiFixGlow();
     }
 
     bool init(int player, int ship, GJBaseGameLayer* gameLayer, CCLayer* layer, bool playLayer) {
@@ -221,6 +210,38 @@ class $modify(MyPlayerObject, PlayerObject) {
         if (!PlayerObject::isVanillaPlayer()) return PlayerObject::updatePlayerJetpackFrame(frame);
         SDIGlowGuard sdiGlowGuard(this->isPlayer2SDI());
         PlayerObject::updatePlayerJetpackFrame(RESOLVE_VALUE(frame, SDIHelper::get()->getJetpack(false), SDIHelper::get()->getJetpack(true)));
+    }
+
+    void sdiFixGlow() {
+        if (!this->m_gameLayer) return;
+        auto SDI = SDIHelper::get();
+        bool isP2 = this->isPlayer2SDI();
+        bool want = SDI->getGlow(isP2);
+        if (this->m_hasGlow != want) {
+            this->m_hasGlow = want;
+            this->enableCustomGlowColor(GameManager::get()->colorForIdx(SDI->getGlowColor(isP2)));
+            this->updatePlayerGlow();
+            this->updateGlowColor();
+        }
+        if (!want) {
+            if (this->m_iconGlow) this->m_iconGlow->setVisible(false);
+            if (this->m_vehicleGlow) this->m_vehicleGlow->setVisible(false);
+        }
+    }
+
+    // The game stops calling update() on a dead player, so the glow has to be
+    // fixed here and again one frame later (the death/hitbox-on-death code runs after this).
+    void playerDestroyed(bool noEffects) {
+        if (!PlayerObject::isVanillaPlayer()) return PlayerObject::playerDestroyed(noEffects);
+        {
+            SDIGlowGuard sdiGlowGuard(this->isPlayer2SDI());
+            PlayerObject::playerDestroyed(noEffects);
+        }
+        static_cast<MyPlayerObject*>(this)->sdiFixGlow();
+        Ref<PlayerObject> ref = this;
+        Loader::get()->queueInMainThread([ref]() {
+            if (ref->getParent()) static_cast<MyPlayerObject*>(ref.data())->sdiFixGlow();
+        });
     }
 
     // GD 2.2091 can re-enable the glow of P2 on its own (e.g. when the game mode changes),
