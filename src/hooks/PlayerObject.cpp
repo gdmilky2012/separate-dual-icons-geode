@@ -86,6 +86,22 @@ class $modify(MyPlayerObject, PlayerObject) {
         PlayerObject::update(delta);
 
         this->m_shipStreakType = orgShipStreak;
+
+        // Safety net: whatever the game did this frame (dual portals, mode changes...),
+        // the glow must match this player's own setting.
+        if (this->m_gameLayer) {
+            bool want = SDIHelper::get()->getGlow(this->isPlayer2SDI());
+            if (this->m_hasGlow != want) {
+                this->m_hasGlow = want;
+                this->enableCustomGlowColor(GameManager::get()->colorForIdx(SDIHelper::get()->getGlowColor(this->isPlayer2SDI())));
+                this->updatePlayerGlow();
+                this->updateGlowColor();
+            }
+            if (!want) {
+                if (this->m_iconGlow) this->m_iconGlow->setVisible(false);
+                if (this->m_vehicleGlow) this->m_vehicleGlow->setVisible(false);
+            }
+        }
     }
 
     bool init(int player, int ship, GJBaseGameLayer* gameLayer, CCLayer* layer, bool playLayer) {
