@@ -226,6 +226,9 @@ class $modify(MyPlayerObject, PlayerObject) {
         if (!want) {
             if (this->m_iconGlow) this->m_iconGlow->setVisible(false);
             if (this->m_vehicleGlow) this->m_vehicleGlow->setVisible(false);
+            // robot and spider have their own glow sprite
+            if (this->m_robotSprite && this->m_robotSprite->m_glowSprite) this->m_robotSprite->hideGlow();
+            if (this->m_spiderSprite && this->m_spiderSprite->m_glowSprite) this->m_spiderSprite->hideGlow();
         }
     }
 
